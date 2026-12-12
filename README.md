@@ -14,7 +14,7 @@ A weekly meal planner that plans around a budget and allergies, compares grocery
 - **Shopping list.** Check items off as you shop, or copy the list.
 - **Add to Instacart.** Sends every item you haven't ticked off to your Instacart cart. Instacart picks the closest match, and its prices and fees are usually higher than in-store prices.
 - **Favorites.** Save meals you like so future plans include them.
-- **Print the week.** After you shop, print a one-page menu with no dates (like a restaurant menu) and a recipe book with every recipe, the cook order and a safe-temperature table. Both are letter size; choose "Save as PDF" in the print window to keep a PDF. If the print window can't open inside Claude, the page offers each one as a download to print from.
+- **Print the week.** After you shop, save a one-page menu with no dates (like a restaurant menu) and a recipe book with every recipe, the cook order and a safe-temperature table. Each saves as a letter-size file; open it and press "Print or save as PDF". (Claude's artifact frame blocks the print window, so the page saves a file instead. Opened outside Claude, the buttons print directly.)
 
 The page is a single self-contained file built for the Claude artifact runtime (`window.claude`). It uses `sample` to ask Claude to plan the week, `mcp` for the Instacart connector, `db` and `user` to save plans and favorites, and `downloads` for the printout files. The current plan, the form and favorites are also kept in the browser's `localStorage`. Outside the artifact runtime the page still opens and prints, but planning and Instacart need the runtime and an Instacart connection.
 

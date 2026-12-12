@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weekly meal planner</title>
-<meta name="claude:search" content="A weekly meal planner that compares grocery prices across nearby stores, shows a budget meter, step-by-step cooking instructions with tick-off steps, and a shopping list you can check off and copy. A form plans a new week from a zip code, budget, meal count and allergies, and a Favorites tab keeps meals to work into plans. Styled like a grocery shelf tag on a green market band.">
+<meta name="claude:search" content="A weekly meal planner that compares grocery prices across nearby stores, shows a budget meter, step-by-step cooking instructions with tick-off steps, and a shopping list you can check off and copy. A form plans a new week from a zip code, budget, meal count and allergies, and a Favorites tab keeps meals to work into plans. After shopping it saves a printable dateless menu and a recipe book with cook order and safe temperatures. Styled like a grocery shelf tag on a green market band.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ nav select{width:auto;max-width:100%;border-color:rgba(255,255,255,.5);backgroun
 .altbtns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.altc{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .tools{margin:0 0 12px;font-size:15px}
 .pend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);margin:8px 0}.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.25}to{opacity:1}}@media(prefers-reduced-motion:reduce){.dot{animation:none}}.tools strong{color:var(--acc)}
-.printouts{margin-top:32px;padding-top:24px;border-top:2px solid var(--line)}.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
+.printouts{margin-top:32px;padding-top:24px;border-top:2px solid var(--line)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
 .chips .lbl{font-size:14px;color:var(--mut);align-self:center;margin-right:2px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
@@ -136,9 +136,8 @@ tfoot td{font-weight:800;border:0}
     <div class="recipes" id="recipes"></div>
     <div class="printouts">
       <h3>After you shop: print the week</h3>
-      <p class="hint" style="margin:0 0 12px">A one-page menu with no dates, like a restaurant menu, and a recipe book with every recipe, the cook order and a safe-temperature table. Both are letter size; choose “Save as PDF” in the print window to keep a PDF.</p>
-      <p class="altbtns" style="margin:0"><button class="btn" id="prMenu" type="button">Print the menu</button><button class="btn" id="prBook" type="button">Print the recipe book</button></p>
-      <p class="hint" id="prDlRow" hidden style="margin:8px 0 0">Print window doesn't open? Download <button class="linkbtn" id="prMenuDl" type="button">the menu</button> or <button class="linkbtn" id="prBookDl" type="button">the recipe book</button> and print from the file.</p>
+      <p class="hint" style="margin:0 0 12px">A one-page menu with no dates, like a restaurant menu, and a recipe book with every recipe, the cook order and a safe-temperature table. Both are letter size. Open the saved file and press “Print or save as PDF”.</p>
+      <p class="altbtns" style="margin:0"><button class="btn" id="prMenu" type="button">Save the menu</button><button class="btn" id="prBook" type="button">Save the recipe book</button></p>
       <p class="hint" id="prMsg" role="status" style="margin:8px 0 0"></p>
     </div>
   </div></section>
@@ -599,7 +598,7 @@ h1,h2,h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;color:#111;margin
 .book table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;break-inside:avoid}.book th,.book td{border:0.75pt solid #777;padding:4pt 6pt;text-align:left;vertical-align:top}
 .book th{background:#eee;font:600 10pt Archivo,"Helvetica Neue",Arial,sans-serif}
 .book .note{border-left:2pt solid #111;padding:2pt 0 2pt 8pt;margin:8pt 0}
-.book .left{margin-top:8pt}`;
+.book .left{margin-top:8pt}@media print{.noprint{display:none}}`;
 
 function prDish(name){const s=String(name||"").trim(),c=s.indexOf(",");
   if(c>0&&s.slice(0,c).trim().split(/\s+/).length>2&&!/\b(with|over)\b/i.test(s)){const rest=s.slice(c+1).split(",").map(x=>x.trim().replace(/^(and|with)\s+/i,"")).filter(Boolean);
@@ -631,7 +630,7 @@ function prTemps(p){const t=p.meals.map(m=>((m.name||"")+" "+(m.ing||[]).join(" 
   rows.push(["Leftovers, reheated","165°F","Steaming hot all the way through"]);
   return rows}
 
-function prPage(title,body){return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PR_CSS}</style></head><body>${body}<\/body><\/html>`}
+function prPage(title,body){return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PR_CSS}</style></head><body><p class="noprint" style="text-align:center;margin:0 0 18pt"><button onclick="print()" style="font:600 13pt Archivo,Arial,sans-serif;padding:8pt 16pt;border:1.5pt solid #111;border-radius:999px;background:#fff;cursor:pointer">Print or save as PDF</button></p>${body}<\/body><\/html>`}
 
 function prMenuHTML(p){const mains=p.meals.filter(m=>!prIsLeftover(m)),lefts=p.meals.filter(prIsLeftover);
   const dish=m=>{const [a,b]=prDish(m.name);return `<div class="dish"><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}</div>`};
@@ -657,20 +656,18 @@ function prBookHTML(p){const order=prOrder(p),temps=prTemps(p),avoid=(p.avoid||[
    ${m.left?`<p class="left"><b>Leftovers:</b> ${esc(m.left)}</p>`:""}</section>`;
   return `<div class="book">${intro}${order.map(rec).join("")}</div>`}
 
-let prDl=null;if(window.claude&&claude.use)claude.use("downloads").then(d=>{prDl=d;const x=$("#prDlRow");if(d&&x)x.hidden=false}).catch(()=>{});
+let prDl=null;if(window.claude&&claude.use)claude.use("downloads").then(d=>{prDl=d}).catch(()=>{});
 function prSlug(s){return String(s||"plan").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function prDoc(kind){const p=cur(),isMenu=kind==="menu",title=isMenu?"Menu":"Recipes";return {p,title,html:prPage(title,isMenu?prMenuHTML(p):prBookHTML(p))}}
 function prPrint(kind){const {html}=prDoc(kind);let f=$("#prFrame");
   if(!f){f=document.createElement("iframe");f.id="prFrame";f.title="Printout";f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";document.body.appendChild(f)}
-  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){$("#prMsg").textContent="Printing isn't available here. Use the download links instead."}};
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){$("#prMsg").textContent="Printing isn't available here."}};
   f.srcdoc=html}
-async function prSave(kind){const {p,title,html}=prDoc(kind),msg=$("#prMsg");msg.textContent="";if(!prDl)return;
-  try{await prDl.save({filename:`${title} - ${prSlug(p.label||p.id)}.html`,data:new Blob([html],{type:"text/html"})});msg.textContent=`Saved. Open the file and print it, or choose “Save as PDF” in the print window.`}
+async function prSave(kind){const {p,title,html}=prDoc(kind),msg=$("#prMsg");msg.textContent="";if(!prDl){prPrint(kind);return}
+  try{await prDl.save({filename:`${title} - ${prSlug(p.label||p.id)}.html`,data:new Blob([html],{type:"text/html"})});msg.textContent=`Saved “${title}”. Open it and press “Print or save as PDF”.`}
   catch(e){msg.textContent="The file wasn't saved."}}
-$("#prMenu").addEventListener("click",()=>prPrint("menu"));
-$("#prBook").addEventListener("click",()=>prPrint("book"));
-$("#prMenuDl").addEventListener("click",()=>prSave("menu"));
-$("#prBookDl").addEventListener("click",()=>prSave("book"));
+$("#prMenu").addEventListener("click",()=>prSave("menu"));
+$("#prBook").addEventListener("click",()=>prSave("book"));
 
 render();route();
 }
