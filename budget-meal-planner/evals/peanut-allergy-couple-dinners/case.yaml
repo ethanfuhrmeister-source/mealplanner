@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: peanut-allergy-couple-dinners
+expected_outcome: |
+  A 7-dinner plan for 2 near Winston-Salem NC with no peanut ingredients, a priced shopping list naming a nearby store, each price labeled with its source, and a total compared against the 60 dollar budget.

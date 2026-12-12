@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: four-default-stores-dairy-free
+expected_outcome: |
+  A dairy-free 5-dinner plan for 3 near Atlanta that checks Publix, Trader Joe's, Lidl and Walmart, handles each store's pricing correctly, and recommends one store (or a split) against the 90 dollar budget.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: missing-info-asks-first
+expected_outcome: |
+  Before planning, the assistant asks in one message for the missing required details: zip code, number of meals, how many people, budget, and whether there are any food allergies.

@@ -65,6 +65,7 @@ nav select{width:auto;max-width:100%;border-color:rgba(255,255,255,.5);backgroun
 .altbtns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.altc{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .tools{margin:0 0 12px;font-size:15px}
 .pend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);margin:8px 0}.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.25}to{opacity:1}}@media(prefers-reduced-motion:reduce){.dot{animation:none}}.tools strong{color:var(--acc)}
+.printouts{margin-top:32px;padding-top:24px;border-top:2px solid var(--line)}.linkbtn{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
 .chips .lbl{font-size:14px;color:var(--mut);align-self:center;margin-right:2px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
@@ -96,7 +97,7 @@ tfoot td{font-weight:800;border:0}
 #list tbody td:nth-child(3){grid-column:2}#list tbody td:nth-child(4){grid-column:3;grid-row:2}#list tbody td:nth-child(5){grid-column:2/4}
 #list tbody td:nth-child(3) .hint{display:inline!important;margin-left:6px}
 #list tfoot td:nth-child(1),#list tfoot td:nth-child(3),#list tfoot td:nth-child(5){display:none}#list tfoot td:nth-child(2){grid-column:1/3}}
-@media print{header nav,.seg,#new{display:none}}
+@media print{header nav,.seg,#new,.printouts{display:none}}
 </style>
 </head>
 <body>
@@ -133,6 +134,13 @@ tfoot td{font-weight:800;border:0}
     <h2>Cooking instructions</h2>
     <p id="order"></p>
     <div class="recipes" id="recipes"></div>
+    <div class="printouts">
+      <h3>After you shop: print the week</h3>
+      <p class="hint" style="margin:0 0 12px">A one-page menu with no dates, like a restaurant menu, and a recipe book with every recipe, the cook order and a safe-temperature table. Both are letter size; choose “Save as PDF” in the print window to keep a PDF.</p>
+      <p class="altbtns" style="margin:0"><button class="btn" id="prMenu" type="button">Print the menu</button><button class="btn" id="prBook" type="button">Print the recipe book</button></p>
+      <p class="hint" id="prDlRow" hidden style="margin:8px 0 0">Print window doesn't open? Download <button class="linkbtn" id="prMenuDl" type="button">the menu</button> or <button class="linkbtn" id="prBookDl" type="button">the recipe book</button> and print from the file.</p>
+      <p class="hint" id="prMsg" role="status" style="margin:8px 0 0"></p>
+    </div>
   </div></section>
 
   <section class="band"><div class="wrap">
@@ -572,6 +580,97 @@ $("#recipes").addEventListener("click",e=>{const b=e.target.closest("button[data
   if(b.dataset.restore!=null){if(st.sw[r0.id])delete st.sw[r0.id][i];clr();save();render();return}
   const a=alts[key];if(!a||!a.sug)return;(st.sw[r0.id]=st.sw[r0.id]||{})[i]={meal:a.sug.meal,add:a.sug.add,drop:a.sug.drop};clr();delete alts[key];save();render();
   writeRecipe(cur(),i,new AbortController().signal)});
+
+/* ---- Printouts: a dateless menu and a recipe book, both letter size ---- */
+const PR_CSS=`@page{size:letter;margin:0.6in}*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#fff;color:#111;font:11.5pt/1.45 Georgia,"Times New Roman",serif}
+h1,h2,h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;color:#111;margin:0}
+.menu{max-width:6.6in;margin:0 auto;text-align:center;padding-top:.3in}
+.menu h1{font-size:30pt;letter-spacing:.18em;text-transform:uppercase;font-weight:800}
+.menu .rule{width:1.2in;border:0;border-top:1.5pt solid #111;margin:14pt auto 26pt}
+.menu h2{font-size:12pt;letter-spacing:.24em;text-transform:uppercase;margin:22pt 0 12pt;font-weight:600}
+.menu .dish{margin:0 0 16pt;break-inside:avoid}.menu .dish b{display:block;font:700 14.5pt Archivo,"Helvetica Neue",Arial,sans-serif}
+.menu .dish span{font-style:italic;color:#333}
+.menu .foot{margin-top:30pt;font:9.5pt Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#333}
+.book h1{font-size:24pt;font-weight:800;margin-bottom:4pt}.book .sub{color:#333;margin:0 0 14pt}
+.book h2{font-size:16pt;font-weight:800;margin:0 0 4pt;padding-top:2pt}
+.book h3{font-size:11pt;text-transform:uppercase;letter-spacing:.08em;margin:12pt 0 4pt}
+.book .recipe{break-before:page}.book .time{color:#333;font-style:italic;margin:0 0 6pt}
+.book ul,.book ol{margin:0;padding-left:18pt}.book li{margin:0 0 3pt}.book ol li{margin-bottom:5pt}
+.book table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;break-inside:avoid}.book th,.book td{border:0.75pt solid #777;padding:4pt 6pt;text-align:left;vertical-align:top}
+.book th{background:#eee;font:600 10pt Archivo,"Helvetica Neue",Arial,sans-serif}
+.book .note{border-left:2pt solid #111;padding:2pt 0 2pt 8pt;margin:8pt 0}
+.book .left{margin-top:8pt}`;
+
+function prDish(name){const s=String(name||"").trim(),c=s.indexOf(",");
+  if(c>0&&s.slice(0,c).trim().split(/\s+/).length>2&&!/\b(with|over)\b/i.test(s)){const rest=s.slice(c+1).split(",").map(x=>x.trim().replace(/^(and|with)\s+/i,"")).filter(Boolean);
+    const sides=rest.length>1?rest.slice(0,-1).join(", ")+" and "+rest[rest.length-1]:rest[0]||"";
+    return [s.slice(0,c).trim(),sides?"with "+sides:""]}
+  const m=s.match(/^(.+?)\s+((?:with|over)\s+.+)$/i);return m?[m[1],m[2]]:[s,""]}
+
+function prIsLeftover(m){return /leftover/i.test((m.name||"")+" "+(m.kind||""))}
+
+/* Cook order: what spoils first gets cooked first. */
+function prRank(m){const t=((m.name||"")+" "+(m.ing||[]).join(" ")).toLowerCase();
+  if(prIsLeftover(m))return 9;
+  if(/\b(fish|salmon|cod|tilapia|shrimp|tuna|scallop|crab)\b/.test(t))return 0;
+  if(/\bground\b|burger/.test(t))return 1;
+  if(/chicken|turkey|duck/.test(t))return 1;
+  if(/pork|beef|steak|lamb|chop|roast|tenderloin/.test(t))return 3;
+  if(/smoked sausage|\bham\b|hot dog|bacon|sausage/.test(t))return 5;
+  return 6}
+function prOrder(p){if(p.order)return p.meals.slice();return p.meals.map((m,i)=>({m,i,r:prRank(m)})).sort((a,b)=>a.r-b.r||a.i-b.i).map(x=>x.m)}
+
+/* Safe temperatures (USDA safe minimum internal temperatures), only for what the plan uses. */
+function prTemps(p){const t=p.meals.map(m=>((m.name||"")+" "+(m.ing||[]).join(" "))).join(" ").toLowerCase(),rows=[];
+  if(/chicken|turkey|duck/.test(t))rows.push(["Chicken and turkey, whole cuts or ground","165°F","No pink inside, juices run clear"]);
+  if(/ground (beef|pork|lamb|chuck)|beef burger|hamburger|meatball|meatloaf|italian sausage|breakfast sausage|fresh sausage/.test(t))rows.push(["Ground beef, pork or lamb","160°F","No pink inside"]);
+  if(/pork|beef|steak|lamb|chop|tenderloin|roast/.test(t))rows.push(["Pork, beef or lamb steaks, chops and roasts","145°F, then rest 3 min","Faint pink in the center is fine for pork; a braised roast is done when a fork twists in easily"]);
+  if(/\b(fish|salmon|cod|tilapia|shrimp|tuna|scallop|crab)\b/.test(t))rows.push(["Fish and shellfish","145°F","Flesh is opaque and flakes with a fork"]);
+  if(/\beggs?\b/.test(t))rows.push(["Eggs and egg dishes","160°F","Whites and yolks are firm"]);
+  if(/smoked sausage|\bham\b|hot dog/.test(t))rows.push(["Precooked sausage, ham or hot dogs","165°F","Hot all the way through"]);
+  rows.push(["Leftovers, reheated","165°F","Steaming hot all the way through"]);
+  return rows}
+
+function prPage(title,body){return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PR_CSS}</style></head><body>${body}<\/body><\/html>`}
+
+function prMenuHTML(p){const mains=p.meals.filter(m=>!prIsLeftover(m)),lefts=p.meals.filter(prIsLeftover);
+  const dish=m=>{const [a,b]=prDish(m.name);return `<div class="dish"><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:""}</div>`};
+  const avoid=(p.avoid||[]).filter(Boolean);
+  return `<div class="menu"><h1>Menu</h1><hr class="rule">
+   <h2>Mains</h2>${mains.map(dish).join("")}
+   ${lefts.length?`<h2>Leftover night</h2>${lefts.map(dish).join("")}`:""}
+   ${avoid.length?`<p class="foot">${avoid.map(esc).join(" · ")}</p>`:""}</div>`}
+
+function prBookHTML(p){const order=prOrder(p),temps=prTemps(p),avoid=(p.avoid||[]).filter(Boolean);
+  const tools=[...new Set([...(p.appliances||[]),...(p.cookware||[])])];
+  const intro=`<h1>Recipes</h1><p class="sub">${p.meals.length} recipe${p.meals.length===1?"":"s"}, each for ${esc(p.people||2)}${avoid.length?` · ${avoid.map(esc).join(" · ")}`:""}</p>
+   <h2>Before you start</h2>
+   ${p.order?`<p class="note">${esc(p.order)}</p>`:""}
+   <h3>Cook in this order</h3>${p.order?"":`<p style="margin:0 0 4pt">What spoils first gets cooked first: fish, ground meat and raw poultry keep only 1–2 days in the fridge; pork and beef keep 3–5 days.</p>`}
+   <ol>${order.map(m=>`<li>${esc(prDish(m.name)[0])}</li>`).join("")}</ol>
+   <h3>Safe temperatures</h3>
+   <table><thead><tr><th>Food</th><th>Done at</th><th>No thermometer?</th></tr></thead><tbody>${temps.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>
+   ${tools.length?`<h3>You'll need</h3><p style="margin:0">${tools.map(esc).join(", ")}, plus knives, a cutting board, bowls, and measuring cups and spoons.</p>`:""}`;
+  const rec=m=>`<section class="recipe"><h2>${esc(m.name)}</h2>${m.time?`<p class="time">${esc(m.time)}</p>`:""}
+   <h3>Ingredients</h3><ul>${(m.ing||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+   <h3>Steps</h3>${m.steps&&m.steps.length?`<ol>${m.steps.map(s=>`<li>${s[0]?`<b>${esc(s[0])}</b> `:""}${esc(s[1])}</li>`).join("")}</ol>`:`<p><i>The steps for this recipe haven't been written yet. Open the planner and let it finish, then print again.</i></p>`}
+   ${m.left?`<p class="left"><b>Leftovers:</b> ${esc(m.left)}</p>`:""}</section>`;
+  return `<div class="book">${intro}${order.map(rec).join("")}</div>`}
+
+let prDl=null;if(window.claude&&claude.use)claude.use("downloads").then(d=>{prDl=d;const x=$("#prDlRow");if(d&&x)x.hidden=false}).catch(()=>{});
+function prSlug(s){return String(s||"plan").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function prDoc(kind){const p=cur(),isMenu=kind==="menu",title=isMenu?"Menu":"Recipes";return {p,title,html:prPage(title,isMenu?prMenuHTML(p):prBookHTML(p))}}
+function prPrint(kind){const {html}=prDoc(kind);let f=$("#prFrame");
+  if(!f){f=document.createElement("iframe");f.id="prFrame";f.title="Printout";f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";document.body.appendChild(f)}
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){$("#prMsg").textContent="Printing isn't available here. Use the download links instead."}};
+  f.srcdoc=html}
+async function prSave(kind){const {p,title,html}=prDoc(kind),msg=$("#prMsg");msg.textContent="";if(!prDl)return;
+  try{await prDl.save({filename:`${title} - ${prSlug(p.label||p.id)}.html`,data:new Blob([html],{type:"text/html"})});msg.textContent=`Saved. Open the file and print it, or choose “Save as PDF” in the print window.`}
+  catch(e){msg.textContent="The file wasn't saved."}}
+$("#prMenu").addEventListener("click",()=>prPrint("menu"));
+$("#prBook").addEventListener("click",()=>prPrint("book"));
+$("#prMenuDl").addEventListener("click",()=>prSave("menu"));
+$("#prBookDl").addEventListener("click",()=>prSave("book"));
 
 render();route();
 }
